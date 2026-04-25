@@ -6,5 +6,12 @@ import (
 )
 
 func (cfg *apiConfig) hitsCounter(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Hits: %v", cfg.fileserverHits.Load())
-}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	html := fmt.Sprintf(`<html>
+  							<body>
+    							<h1>Welcome, Chirpy Admin</h1>
+    							<p>Chirpy has been visited %d times!</p>
+  							</body>
+						</html>`, cfg.fileserverHits.Load())
+	w.Write([]byte(html))
+	}
