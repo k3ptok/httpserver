@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"encoding/json"
 	"log"
+	"strings"
 )
 
 func respondWithError(w http.ResponseWriter, code int, msg string) {
@@ -34,33 +35,50 @@ func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.Write(dat)
 }
 
-func (cfg *apiConfig) validate_chirp(w http.ResponseWriter, r *http.Request) {
-	type parameters struct {
-        Body string `json:"body"`
+func badWordFilter(body string) string {
+	splitBody := strings.Split(body, " ")
+	for i, word := range splitBody {
+		lowered := strings.ToLower(word)
+		if lowered == "kerfuffle" {
+			splitBody[i] = "****"
+		}
+		if lowered == "sharbert" {
+			splitBody[i] = "****"
+		}
+		if lowered == "fornax" {
+			splitBody[i] = "****"
+		}
 	}
 
-	decoder := json.NewDecoder(r.Body)
-	params := parameters{}
-	err := decoder.Decode(&params)
-	if err != nil {
-		log.Printf("Error decoding parameters: %s", err)
-		w.WriteHeader(500)
-		return
-	}
-
-	type validResp struct {
-		Valid bool `json:"valid"`
-	}
-
-	
-
-	if len(params.Body) > 140 {
-		respondWithError(w, 400, "Chirp is too long")
-		return
-	} else {
-		respBody := validResp{Valid: true}
-		respondWithJSON(w, 200, respBody)
-	}
-
-	
+	joined := strings.Join(splitBody, " ")
+	return joined
 }
+
+//func (cfg *apiConfig) validate_chirp(w http.ResponseWriter, r *http.Request) {
+	//type parameters struct {
+        //Body string `json:"body"`
+	//}
+
+	//decoder := json.NewDecoder(r.Body)
+	//params := parameters{}
+	//err := decoder.Decode(&params)
+	//if err != nil {
+		//log.Printf("Error decoding parameters: %s", err)
+		//w.WriteHeader(500)
+		//return
+	//}
+
+	//type validResp struct {
+		//CleanedBody string `json:"cleaned_body"`
+	//}
+
+	//if len(params.Body) > 140 {
+		//respondWithError(w, 400, "Chirp is too long")
+		//return
+	//}  
+	//respBody := validResp{CleanedBody: badWordFilter(params.Body)}
+	//respondWithJSON(w, 200, respBody)
+	
+
+	
+//}//
