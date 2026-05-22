@@ -12,9 +12,11 @@ import (
 )
 
 type apiConfig struct {
-		fileserverHits atomic.Int32
-		db	*database.Queries
-		platform string
+		fileserverHits 		atomic.Int32
+		db					*database.Queries
+		platform 			string
+		secret				string
+		polka			string
 	}
 
 func main() {
@@ -22,9 +24,13 @@ func main() {
 	dbURL := os.Getenv("DB_URL")
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
-		log.Fatal("DB failed to open: %s", err)
+		log.Fatalf("DB failed to open: %s", err)
 	}
 	platformCheck := os.Getenv("PLATFORM")
+
+	secretString := os.Getenv("SECRET")
+
+	pKey := os.Getenv("POLKA_KEY")
 
 	// Generate Database for program//
 	dbQueries := database.New(db)
@@ -40,6 +46,8 @@ func main() {
 		fileserverHits: atomic.Int32{},
 		db: 			dbQueries,
 		platform:		platformCheck,
+		secret:			secretString,
+		polka:			pKey,
 	}
 
 	dir := http.Dir(".")
@@ -48,19 +56,26 @@ func main() {
 
 	mux.Handle("/app/", cfg.middlewareMetricsInc(http.StripPrefix("/app", fileHandler)))
 
-	// define and register handlers in one shot//
+	// define and register endpoint without a handler function//
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(200)
 		w.Write([]byte("OK"))
 	})
 
-	// register pre-defined methods to mux//
+	// register handler function to mux//
 	mux.HandleFunc("GET /admin/metrics", cfg.hitsCounter)
 	mux.HandleFunc("POST /admin/reset", cfg.resetEverything)
 	mux.HandleFunc("POST /api/chirps", cfg.chirpsCreate)
 	mux.HandleFunc("POST /api/users", cfg.createUser)
-
+	mux.HandleFunc("GET /api/chirps", cfg.chirpsAll)
+	mux.HandleFunc("GET /api/chirps/{chirpID}", cfg.chirpGet)
+	mux.HandleFunc("POST /api/login", cfg.userLogin)
+	mux.HandleFunc("POST /api/refresh", cfg.refreshTokenLookup)
+	mux.HandleFunc("POST /api/revoke", cfg.revokeRefreshToken)
+	mux.HandleFunc("PUT /api/users", cfg.updateUserCredentials)
+	mux.HandleFunc("DELETE /api/chirps/{chirpID}", cfg.chirpDelete)
+	mux.HandleFunc("POST /api/polka/webhooks", cfg.userUpgradeToChirpyRed)
 
 
 	server.ListenAndServe()

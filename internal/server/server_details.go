@@ -1,13 +1,14 @@
 package server
 
 import (
-	"net/http"
+	"crypto/tls"
 	"time"
+	"net/http"
 )
 
 type Server struct {
 	Addr			string
-	Handler			Handler
+	Handler			http.Handler
 	ReadTimeout		time.Duration
 	WriteTimout		time.Duration
 	IdleTimeout		time.Duration
